@@ -3,12 +3,45 @@ from flask_cors import CORS
 import joblib
 import pandas as pd
 import traceback
+import requests
 import os
 
 app = Flask(__name__, static_folder='.')
 CORS(app)
 
 print("--- Server Starting ---")
+FILE_ID = "1UbNdCxUXYhGghfIfpQD2x926IUJeyplv"
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutawazen_rf.joblib")
+
+def download_file_from_google_drive(file_id: str, destination: str) -> None:
+    URL = "https://drive.google.com/uc?export=download"
+
+    session = requests.Session()
+    response = session.get(URL, params={"id": file_id}, stream=True, timeout=60)
+
+    # إذا الملف كبير، Google Drive يعطي cookie باسم download_warning للتأكيد
+    token = None
+    for k, v in response.cookies.items():
+        if k.startswith("download_warning"):
+            token = v
+            break
+
+    if token:
+        response = session.get(URL, params={"id": file_id, "confirm": token}, stream=True, timeout=60)
+
+    response.raise_for_status()
+
+    os.makedirs(os.path.dirname(destination) or ".", exist_ok=True)
+    with open(destination, "wb") as f:
+        for chunk in response.iter_content(32768):
+            if chunk:
+                f.write(chunk)
+
+# حمّل الموديل إذا غير موجود
+if not os.path.exists(MODEL_PATH):
+    print("Model not found. Downloading from Google Drive...")
+    download_file_from_google_drive(FILE_ID, MODEL_PATH)
+    print("Model downloaded:", MODEL_PATH)
 
 try:
     current_dir = os.path.dirname(os.path.abspath(__file__))
