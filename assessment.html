@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متوازن - الاستبيان</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #0A2647;
+            --accent: #2C74B3;
+            --light-bg: #F0F4F8;
+            --white: #ffffff;
+            --border-color: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #eef4fc 100%);
+            color: var(--primary);
+            min-height: 100vh;
+        }
+        header { padding: 20px 60px; }
+        .logo-img { height: 77px; width: auto; }
+        .container { max-width: 900px; margin: 0 auto 50px auto; padding: 0 20px; }
+        .form-card { background: var(--white); border-radius: 20px; padding: 50px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
+        .page-header { text-align: center; margin-bottom: 40px; }
+        .page-header h1 { font-size: 2rem; margin-bottom: 10px; }
+        .section-title { display: flex; align-items: center; gap: 15px; font-size: 1.3rem; margin-bottom: 25px; }
+        .section-number { background-color: var(--primary); color: var(--white); width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        label { font-weight: 600; }
+        input[type="number"], select { padding: 12px; border: 2px solid var(--border-color); border-radius: 10px; font-family: inherit; }
+        input:focus { outline: none; border-color: var(--accent); }
+        .question-grid { display: flex; flex-direction: column; gap: 30px; }
+        .radio-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .radio-card input { display: none; }
+        .radio-content { display: block; border: 2px solid var(--border-color); border-radius: 12px; padding: 20px; cursor: pointer; transition: 0.3s; }
+        .radio-title { display: block; font-weight: 700; margin-bottom: 5px; }
+        .radio-card input:checked + .radio-content { border-color: var(--accent); background-color: #f0f7ff; }
+        .form-actions { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border-color); padding-top: 30px; }
+        .btn { padding: 14px 35px; border-radius: 8px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+        .btn-primary { background-color: var(--primary); color: var(--white); border: none; }
+        .btn-secondary { color: #64748b; border: 1px solid var(--border-color); }
+        .loading-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.95); display: none; justify-content: center; align-items: center; z-index: 999; }
+        .spinner { width: 50px; height: 50px; border: 4px solid #e2e8f0; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } .form-actions { flex-direction: column-reverse; gap: 15px; } .btn { width: 100%; justify-content: center; } }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="index.html"><img src="unnamed (4).png" alt="شعار متوازن" class="logo-img"></a>
+    </header>
+    <div class="container">
+        <div class="form-card">
+            <div class="page-header">
+                <h1>بيانات التقييم</h1>
+                <p>يرجى تعبئة البيانات بدقة لنتمكن من تحليل ملفك الاستثماري</p>
+            </div>
+            <form id="assessmentForm">
+                <div class="form-section">
+                    <h2 class="section-title"><span class="section-number">1</span> المعلومات المالية </h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="income">الدخل الشهري (ريال)</label>
+                            <input type="number" id="income" name="income" required min="0" step="any" placeholder="مثال: 10000">
+                        </div>
+                        <div class="form-group">
+                            <label for="expenses">المصروفات الشهرية (ريال)</label>
+                            <input type="number" id="expenses" name="expenses" required min="0" step="any" placeholder="مثال: 5000">
+                        </div>
+                        <div class="form-group">
+                            <label for="savings">المدخرات الحالية (ريال)</label>
+                            <input type="number" id="savings" name="savings" required min="0" step="any" placeholder="مثال: 50000">
+                        </div>
+                        <div class="form-group">
+                            <label for="invest_amount">المبلغ المخصص للاستثمار (ريال)</label>
+                            <input type="number" id="invest_amount" name="invest_amount" required min="0" step="any" placeholder="كم تريد أن تستثمر؟">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2 class="section-title"><span class="section-number">2</span> المدة الاستثمارية </h2>
+                    <div class="form-group">
+                        <label for="horizon">ما هي المدة الزمنية التي تخطط للاستثمار فيها؟</label>
+                        <select id="horizon" name="horizon" required>
+                            <option value="">-- اختر المدة --</option>
+                            <option value="1">قصير المدى (أقل من سنتين)</option>
+                            <option value="2">متوسط المدى (2-5 سنوات)</option>
+                            <option value="3">طويل المدى (5-10 سنوات)</option>
+                            <option value="4">طويل جداً (أكثر من 10 سنوات)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2 class="section-title"><span class="section-number">3</span> تقييم تحمل المخاطر </h2>
+                    <div class="question-grid">
+                        <div class="question">
+                            <div class="question-text">س1: كيف تتصرف عندما تنخفض قيمة استثماراتك مؤقتاً؟</div>
+                            <div class="radio-group">
+                                <label class="radio-card"><input type="radio" name="q1" value="1" required><span class="radio-content"><span class="radio-title">قلق جداً</span><span class="radio-desc">أبيع فوراً لتجنب الخسارة</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q1" value="2"><span class="radio-content"><span class="radio-title">قلق بعض الشيء</span><span class="radio-desc">أراقب السوق بحذر وأنتظر</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q1" value="3"><span class="radio-content"><span class="radio-title">غير قلق</span><span class="radio-desc">أستغل الفرصة للشراء المزيد</span></span></label>
+                            </div>
+                        </div>
+                        <div class="question">
+                            <div class="question-text">س2: كيف تقيم خبرتك في مجال الاستثمار؟</div>
+                            <div class="radio-group">
+                                <label class="radio-card"><input type="radio" name="q2" value="1" required><span class="radio-content"><span class="radio-title">مبتدئ</span><span class="radio-desc">معلومات محدودة جداً</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q2" value="2"><span class="radio-content"><span class="radio-title">متوسط</span><span class="radio-desc">أفهم الأساسيات ولدي تجارب</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q2" value="3"><span class="radio-content"><span class="radio-title">متقدم</span><span class="radio-desc">خبير ومتابع دقيق للأسواق</span></span></label>
+                            </div>
+                        </div>
+                        <div class="question">
+                            <div class="question-text">س3: ما هي أولويتك القصوى عند الاستثمار؟</div>
+                            <div class="radio-group">
+                                <label class="radio-card"><input type="radio" name="q3" value="1" required><span class="radio-content"><span class="radio-title">الأمان</span><span class="radio-desc">الحفاظ على رأس المال هو الأهم</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q3" value="2"><span class="radio-content"><span class="radio-title">التوازن</span><span class="radio-desc">نمو معقول مع مخاطرة محسوبة</span></span></label>
+                                <label class="radio-card"><input type="radio" name="q3" value="3"><span class="radio-content"><span class="radio-title">النمو العالي</span><span class="radio-desc">تحقيق أقصى عوائد مهما كانت المخاطرة</span></span></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <a href="index.html" class="btn btn-secondary">العودة للرئيسية</a>
+                    <button type="submit" class="btn btn-primary">تحليل النتائج <span>←</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="loading-overlay" id="loadingState">
+        <div class="loading-content"><div class="spinner"></div><h2>جاري تحليل ملفك المالي...</h2><p style="color:#666">يرجى الانتظار لحظات</p></div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

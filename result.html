@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متوازن - النتائج</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #0A2647; --accent: #2C74B3; --white: #ffffff; --border: #e2e8f0;
+            --risk-low: #10b981; --risk-med: #f59e0b; --risk-high: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #eef4fc 100%);
+            color: var(--primary);
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        header { padding: 20px 60px; text-align: right; }
+        .logo-img { height: 77px; width: auto; }
+        .container { max-width: 900px; margin: auto; padding: 0 20px; width: 100%; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+        .page-header { text-align: center; margin-bottom: 30px; }
+        .page-header h1 { font-size: 2.2rem; margin-bottom: 5px; color: var(--primary); font-weight: 800; }
+        
+        .result-card {
+            background: var(--white); border-radius: 20px; padding: 40px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.02);
+            margin-bottom: 40px; text-align: center;
+        }
+        #riskBadge {
+            font-size: 1.5rem; font-weight: 700; margin: 0; padding: 25px;
+            border-radius: 12px; background: #f8fafc; color: var(--primary);
+            line-height: 1.6; border: 2px solid transparent;
+        }
+
+        /* --- تنسيق قسم التوزيع الجديد (قائمة عمودية) --- */
+        .allocation-section { display: none; margin-bottom: 40px; animation: fadeIn 1s ease; }
+        .section-title { text-align: center; font-size: 1.3rem; font-weight: 700; margin-bottom: 20px; color: var(--accent); }
+        
+        /* جعل العناصر فوق بعضها */
+        .allocation-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+        }
+        
+        .allocation-card {
+            background: var(--white);
+            padding: 20px 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            border: 1px solid var(--border);
+            border-right: 5px solid transparent; /* مكان للون المميز */
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between; /* توزيع المحتوى يمين ويسار */
+        }
+        .allocation-card:hover { transform: translateX(-5px); }
+        
+        .card-content { display: flex; align-items: center; gap: 15px; flex: 1; }
+        .asset-icon { font-size: 2.5rem; }
+        .text-group { text-align: right; }
+        .asset-name { font-weight: 700; font-size: 1.1rem; margin: 0 0 5px 0; color: var(--primary); }
+        .asset-desc { font-size: 0.9rem; color: #64748b; margin: 0; line-height: 1.4; max-width: 90%; }
+        
+        .asset-percent { 
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            margin-right: 20px;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .form-actions { text-align: center; margin-bottom: 20px; }
+        .btn-restart {
+            background-color: var(--primary); color: var(--white); text-decoration: none;
+            padding: 15px 50px; border-radius: 8px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s;
+        }
+        .btn-restart:hover { background-color: var(--accent); transform: translateY(-3px); }
+        .disclaimer { text-align: center; font-size: 0.8rem; color: #94a3b8; padding: 20px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* تجاوب للجوال */
+        @media (max-width: 768px) { 
+            .page-header h1 { font-size: 1.8rem; } 
+            #riskBadge { font-size: 1.1rem; padding: 20px; } 
+            .allocation-card { flex-direction: column; text-align: center; gap: 15px; }
+            .card-content { flex-direction: column; text-align: center; }
+            .text-group { text-align: center; }
+            .asset-desc { max-width: 100%; }
+            .asset-percent { margin-right: 0; padding-top: 10px; border-top: 1px solid #eee; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="index.html"><img src="unnamed (4).png" alt="شعار متوازن" class="logo-img"></a>
+    </header>
+    <div class="container">
+        <div class="page-header">
+            <h1>نتيجة التحليل</h1>
+            <p>بناءً على المعطيات المالية التي قدمتها</p>
+        </div>
+        <div class="result-card">
+            <div id="riskBadge">جاري تحليل البيانات...</div>
+        </div>
+        
+        <div id="allocationSection" class="allocation-section">
+            <h3 class="section-title"> مقترح تنويع المحفظة</h3>
+            <div class="allocation-list" id="allocationGrid"></div>
+        </div>
+
+        <div class="form-actions">
+            <a href="index.html" class="btn-restart">العودة للرئيسية </a>
+        </div>
+        <div class="disclaimer">
+            <strong>تنويه:</strong> هذه النسب تقريبية بناء على بيانات للتدريب . يجب استشارة مستشار مالي قبل اتخاذ اي قرارات استثمارية.
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
