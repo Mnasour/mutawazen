@@ -3,102 +3,115 @@ from flask_cors import CORS
 import joblib
 import pandas as pd
 import traceback
-import requests
 import os
-
+import gdown  
 app = Flask(__name__, static_folder='.')
 CORS(app)
 
 print("--- Server Starting ---")
+
+# ===== Google Drive model download (robust) =====
 FILE_ID = "1UbNdCxUXYhGghfIfpQD2x926IUJeyplv"
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutawazen_rf.joblib")
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(CURRENT_DIR, "mutawazen_rf.joblib")
 
-def download_file_from_google_drive(file_id: str, destination: str) -> None:
-    URL = "https://drive.google.com/uc?export=download"
+def ensure_model_file():
+    # إذا موجود وحجمه معقول، خلاص
+    if os.path.exists(MODEL_PATH):
+        size = os.path.getsize(MODEL_PATH)
+        print(f"Model file exists. Size={size} bytes")
+        if size > 200_000:  # حد بسيط (≈200KB) - عدله لو موديلك أكبر بكثير
+            return
+        else:
+            print("Model file seems too small. Re-downloading...")
 
-    session = requests.Session()
-    response = session.get(URL, params={"id": file_id}, stream=True, timeout=60)
+    # نزّل من Drive
+    url = f"https://drive.google.com/uc?id={FILE_ID}"
+    print("Downloading model from Google Drive...")
+    os.makedirs(CURRENT_DIR, exist_ok=True)
 
-    # إذا الملف كبير، Google Drive يعطي cookie باسم download_warning للتأكيد
-    token = None
-    for k, v in response.cookies.items():
-        if k.startswith("download_warning"):
-            token = v
-            break
+    out = gdown.download(url, MODEL_PATH, quiet=False, fuzzy=True)
+    if not out or not os.path.exists(MODEL_PATH):
+        raise RuntimeError("Download failed: model file was not created.")
 
-    if token:
-        response = session.get(URL, params={"id": file_id, "confirm": token}, stream=True, timeout=60)
+    size = os.path.getsize(MODEL_PATH)
+    print(f"Downloaded model. Size={size} bytes")
 
-    response.raise_for_status()
+    if size <= 200_000:
+        # غالبًا صار تنزيل صفحة/ملف غير صحيح
+        raise RuntimeError(
+            "Downloaded file is too small. غالبًا الرابط ليس Public أو تم تنزيل صفحة HTML بدل الملف."
+        )
 
-    os.makedirs(os.path.dirname(destination) or ".", exist_ok=True)
-    with open(destination, "wb") as f:
-        for chunk in response.iter_content(32768):
-            if chunk:
-                f.write(chunk)
-
-# حمّل الموديل إذا غير موجود
-if not os.path.exists(MODEL_PATH):
-    print("Model not found. Downloading from Google Drive...")
-    download_file_from_google_drive(FILE_ID, MODEL_PATH)
-    print("Model downloaded:", MODEL_PATH)
+# ===== Load model =====
+model = None
+features = []
 
 try:
-    current_dir = os.path.dirname(os.path.abspath(__file__))
-    model_path = os.path.join(current_dir, 'mutawazen_rf.joblib')
-    saved_data = joblib.load(model_path)
-    model = saved_data['model']
-    features = saved_data['features']
+    ensure_model_file()
+
+    saved_data = joblib.load(MODEL_PATH)
+    model = saved_data["model"]
+    features = saved_data["features"]
+
     print("Model loaded successfully!")
     print(f"Model expects features: {features}")
+
 except Exception as e:
-    print(f"Error loading model: {e}")
+    print("Error loading model:")
+    traceback.print_exc()
     model = None
     features = []
 
-@app.route('/')
+# ===== Routes =====
+@app.route("/")
 def home():
-    return send_from_directory('.', 'index.html')
+    return send_from_directory(".", "index.html")
 
-@app.route('/<path:path>')
+@app.route("/<path:path>")
 def static_files(path):
-    return send_from_directory('.', path)
+    return send_from_directory(".", path)
 
-@app.route('/predict', methods=['POST'])
+@app.route("/predict", methods=["POST"])
 def predict():
-    if not model:
-        return jsonify({'error': 'Model not loaded'}), 500
+    if model is None:
+        return jsonify({"error": "Model not loaded"}), 500
 
     try:
-        data = request.json
+        data = request.json or {}
         raw_data = {
-            'income': data.get('income'),
-            'expenses': data.get('expenses'),
-            'savings': data.get('savings'),
-            'invest_amount': data.get('invest_amount'),
-            'horizon': data.get('horizon'),
-            'q1': data.get('q1'),
-            'q2': data.get('q2'),
-            'q3': data.get('q3')
+            "income": data.get("income"),
+            "expenses": data.get("expenses"),
+            "savings": data.get("savings"),
+            "invest_amount": data.get("invest_amount"),
+            "horizon": data.get("horizon"),
+            "q1": data.get("q1"),
+            "q2": data.get("q2"),
+            "q3": data.get("q3"),
         }
+
         input_df = pd.DataFrame([raw_data])
-        
+
         try:
             final_input = input_df[features]
         except KeyError as e:
-            return jsonify({'error': f"Model needs column: {e}"}), 500
+            return jsonify({"error": f"Model needs column: {e}"}), 500
 
         prediction = model.predict(final_input)[0]
-        result_text = "low"
-        if prediction == 0: result_text = "low"
-        elif prediction == 1: result_text = "medium"
-        elif prediction == 2: result_text = "high"
-        
-        return jsonify({'risk_level': result_text})
+
+        if prediction == 0:
+            result_text = "low"
+        elif prediction == 1:
+            result_text = "medium"
+        else:
+            result_text = "high"
+
+        return jsonify({"risk_level": result_text})
 
     except Exception as e:
         traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return jsonify({"error": str(e)}), 500
 
-if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)
