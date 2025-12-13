@@ -16,12 +16,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 q3: parseInt(document.querySelector('input[name="q3"]:checked').value)
             };
 
-            fetch("/predict", {
-             method: "POST",
-             headers: {"Content-Type": "application/json"},
-             body: JSON.stringify(data)
+            fetch('/predict', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData),
             })
-
             .then(response => response.json())
             .then(data => {
                 if (data.error) throw new Error(data.error);
