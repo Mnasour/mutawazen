@@ -102,7 +102,7 @@ function getProfileData(level) {
           title: "أسهم",
           percent: "15%",
           icon: "📊",
-          desc: "حصص في شركات كبرى مستقرة (Blue Chip) توزع أرباحاً نقدية منتظمة، وتتميز بتذبذب سعري منخفض مقارنة بالسوق."
+          desc: "حصص في شركات كبرى مستقرة توزع أرباحاً نقدية منتظمة، وتتميز بتذبذب سعري منخفض مقارنة بالسوق."
         },
         {
           title: "ذهب / عقار / صناديق",
@@ -185,3 +185,4 @@ function hexToRgba(cssVar) {
   if (cssVar.includes('high')) return '#fef2f2';
   return '#f8fafc';
 }
+
